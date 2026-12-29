@@ -1,0 +1,55 @@
+name: verify sure chat
+on: push
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PLAID_CLIENT_ID: foo
+      PLAID_SECRET: bar
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      REDIS_URL: redis://localhost:6379
+      RAILS_ENV: test
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+      redis:
+        image: redis
+        ports: ["6379:6379"]
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
+    steps:
+      - run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install --no-install-recommends -y google-chrome-stable curl libvips postgresql-client libpq-dev
+          sudo rm -f /usr/bin/chromedriver
+      - uses: actions/checkout@v4
+        with:
+          repository: GamerDubz/sure
+          ref: 63297cbf52533a08a1aa1d5384db86950c3d86c4
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+      - run: |
+          bin/rails db:create
+          bin/rails db:schema:load
+          bin/rails db:seed
+      - run: bin/rails test test/controllers/chats_controller_test.rb
+      - run: |
+          bin/rails test:prepare
+          bin/rails test test/system/chats_test.rb test/system/mobile_bottom_nav_clearance_test.rb
+        if: always()
+      - run: |
+          bin/rubocop test/system/chats_test.rb test/controllers/chats_controller_test.rb test/system/mobile_bottom_nav_clearance_test.rb
+          bundle exec erb_lint app/views/chats/*.erb
+          npm ci --ignore-scripts && npx biome check app/javascript/controllers/chat_controller.js
+        if: always()
