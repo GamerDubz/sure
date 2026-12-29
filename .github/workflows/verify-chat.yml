@@ -43,7 +43,9 @@ jobs:
           bin/rails db:create
           bin/rails db:schema:load
           bin/rails db:seed
-      - run: bin/rails test test/controllers/chats_controller_test.rb
+      - run: |
+          bin/rails test:prepare
+          bin/rails test test/controllers/chats_controller_test.rb
       - run: |
           bin/rails test:prepare
           bin/rails test test/system/chats_test.rb test/system/mobile_bottom_nav_clearance_test.rb
