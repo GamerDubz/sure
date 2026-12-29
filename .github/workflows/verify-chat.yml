@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GamerDubz/sure
-          ref: 63297cbf52533a08a1aa1d5384db86950c3d86c4
+          ref: 5bda8e13e84e29ae5de3b6e2043d419dbdd03d0c
           persist-credentials: false
       - uses: ruby/setup-ruby@v1
         with:
